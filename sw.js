@@ -1,4 +1,4 @@
-const CACHE_NAME = "binbin-v1";
+const CACHE_NAME = "binbin-v2";
 const ASSETS = [
   "./",
   "./index.html",

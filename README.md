@@ -3,8 +3,8 @@
 Web app (PWA) kamera dua sisi bergaya BeReal dengan caption langsung di foto, siap disimpan ke galeri atau disalin ke WhatsApp dan LINE.
 
 ## Fitur
-- Jepret kamera belakang lalu otomatis lanjut ke selfie (dengan timer 2 detik opsional)
-- Mode **Galeri** cadangan untuk memilih 2 foto terpisah secara manual
+- Pakai **kamera bawaan HP** (sudut lensa natural, tajam, dan tidak nge-zoom) untuk foto belakang lalu selfie
+- Opsi **Pilih dari Galeri** jika ingin memakai foto yang sudah ada
 - Ketuk foto untuk menukar posisi kamera belakang dan selfie
 - Posisi kotak selfie bisa dipindah ke 4 sudut
 - Tambah caption langsung di bawah foto atau di atas foto, plus cap jam

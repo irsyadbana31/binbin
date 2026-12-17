@@ -30,17 +30,30 @@
       <div class="header-actions">
         <span id="step-pill" class="step-pill" aria-live="polite">1/2 Belakang</span>
         <button type="button" id="install-btn" class="btn-utility" hidden>Install App</button>
-        <button type="button" id="mode-toggle-btn" class="btn-utility" aria-pressed="false">Galeri</button>
       </div>
     </header>
 
     <main class="app-main">
-      <!-- STAGE 1: CAPTURE -->
+      <!-- STAGE 1: NATIVE CAMERA CAPTURE -->
       <section id="capture-stage" aria-label="Ambil foto dua sisi">
-        <!-- Live Camera Viewfinder -->
-        <div id="camera-view" class="viewfinder-wrap">
+        <div class="viewfinder-wrap">
           <div class="viewfinder-frame">
-            <video id="camera-video" autoplay playsinline muted width="900" height="1200"></video>
+            <!-- Empty / Step prompt -->
+            <div id="capture-prompt" class="capture-prompt">
+              <span class="prompt-step-code" id="prompt-step-code">01 / BELAKANG</span>
+              <p id="prompt-title" class="prompt-title">Siap jepret kamera belakang</p>
+              <p id="prompt-desc" class="prompt-desc">Pakai kamera bawaan HP biar sudut lensa natural dan tidak nge-zoom.</p>
+            </div>
+
+            <!-- Rear photo preview when on Step 2 -->
+            <img
+              id="rear-preview-img"
+              src=""
+              alt="Preview foto kamera belakang"
+              width="900"
+              height="1200"
+              hidden
+            >
 
             <!-- Viewfinder corner reticles -->
             <span class="reticle reticle-tl" aria-hidden="true"></span>
@@ -48,80 +61,33 @@
             <span class="reticle reticle-bl" aria-hidden="true"></span>
             <span class="reticle reticle-br" aria-hidden="true"></span>
 
-            <!-- Shutter flash -->
-            <div id="shutter-flash" class="shutter-flash" aria-hidden="true"></div>
-
-            <!-- Countdown overlay for 2s auto-selfie -->
-            <div id="countdown-overlay" class="countdown-overlay" hidden aria-live="assertive">
-              <span id="countdown-number" class="countdown-number">2</span>
-              <span class="countdown-label">Siap selfie...</span>
-            </div>
-
-            <!-- Rear photo PiP chip on step 2 -->
-            <div id="rear-chip" class="rear-chip" hidden>
-              <img id="rear-chip-img" src="" alt="Preview foto kamera belakang" width="120" height="160">
+            <!-- Step 2 bar inside viewfinder -->
+            <div id="rear-step-bar" class="rear-step-bar" hidden>
+              <span class="rear-step-text">Foto belakang siap. Lanjut selfie!</span>
               <button type="button" id="retake-rear-chip-btn" class="chip-retake-btn" aria-label="Ulangi foto belakang">Ulangi</button>
             </div>
 
-            <!-- Loading state -->
-            <div id="camera-loading" class="state-overlay" role="status">
-              <div class="spinner" aria-hidden="true"></div>
-              <p>Menyalakan kamera...</p>
-            </div>
-
-            <!-- Error state -->
-            <div id="camera-error" class="state-overlay" hidden role="alert">
-              <p id="camera-error-title" class="state-title">Kamera tidak bisa dibuka</p>
-              <p id="camera-error-desc" class="state-desc">Pastikan izin kamera aktif di browser, atau pilih foto langsung dari galeri.</p>
-              <div class="state-actions">
-                <button type="button" id="retry-camera-btn" class="btn-primary">Coba Lagi</button>
-                <button type="button" id="fallback-gallery-btn" class="btn-secondary">Pilih dari Galeri</button>
-              </div>
+            <!-- File decode error state -->
+            <div id="capture-error" class="capture-error" hidden role="alert">
+              <p id="capture-error-text">File gambar tidak bisa dibuka. Coba ambil ulang atau pilih foto lain.</p>
             </div>
           </div>
 
-          <!-- Camera controls -->
-          <div class="camera-controls">
-            <button type="button" id="timer-toggle-btn" class="btn-control" aria-pressed="true">
-              <span class="control-label">Timer 2d</span>
-              <span id="timer-state-text" class="control-sub">Aktif</span>
-            </button>
+          <!-- Hidden native camera & gallery file inputs -->
+          <input id="rear-camera-input" type="file" accept="image/*" capture="environment" class="sr-only">
+          <input id="front-camera-input" type="file" accept="image/*" capture="user" class="sr-only">
+          <input id="rear-gallery-input" type="file" accept="image/*" class="sr-only">
+          <input id="front-gallery-input" type="file" accept="image/*" class="sr-only">
 
-            <button type="button" id="shutter-btn" class="shutter-btn" aria-label="Ambil foto">
-              <span class="shutter-inner" aria-hidden="true"></span>
-            </button>
-
-            <button type="button" id="flip-camera-btn" class="btn-control" aria-label="Balik kamera depan atau belakang">
-              <span class="control-label">Balik</span>
-              <span id="facing-label" class="control-sub">Belakang</span>
-            </button>
+          <!-- Primary native camera & gallery actions -->
+          <div class="capture-actions">
+            <label id="primary-capture-label" for="rear-camera-input" class="btn-primary btn-full shutter-cta">
+              Buka Kamera Belakang
+            </label>
+            <label id="gallery-capture-label" for="rear-gallery-input" class="btn-secondary btn-full gallery-cta">
+              Atau Pilih dari Galeri
+            </label>
           </div>
-        </div>
-
-        <!-- Gallery / Manual Picker Mode -->
-        <div id="gallery-view" class="gallery-picker" hidden>
-          <p class="picker-intro">Pilih atau ambil dua foto terpisah untuk digabung jadi satu kartu binbin.</p>
-          <div class="picker-grid">
-            <div class="picker-slot">
-              <div class="slot-preview" id="rear-slot-preview">
-                <span class="slot-empty-label">Belum ada foto belakang</span>
-                <img id="rear-slot-img" src="" alt="Foto kamera belakang" width="300" height="400" hidden>
-              </div>
-              <label for="rear-file-input" class="btn-secondary slot-btn">1. Foto Belakang</label>
-              <input id="rear-file-input" type="file" accept="image/*" capture="environment" class="sr-only">
-            </div>
-
-            <div class="picker-slot">
-              <div class="slot-preview" id="front-slot-preview">
-                <span class="slot-empty-label">Belum ada foto selfie</span>
-                <img id="front-slot-img" src="" alt="Foto selfie" width="300" height="400" hidden>
-              </div>
-              <label for="front-file-input" class="btn-secondary slot-btn">2. Foto Selfie</label>
-              <input id="front-file-input" type="file" accept="image/*" capture="user" class="sr-only">
-            </div>
-          </div>
-
-          <button type="button" id="proceed-compose-btn" class="btn-primary btn-full" disabled>Lanjut ke Caption</button>
         </div>
       </section>
 

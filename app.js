@@ -11,13 +11,7 @@
 
   const state = {
     stage: "capture", // "capture" | "compose"
-    inputMode: "camera", // "camera" | "gallery"
     step: "rear", // "rear" | "front"
-    retakeOnly: false,
-    facingMode: "environment",
-    autoSelfieTimer: true,
-    stream: null,
-    countdownId: null,
     rearCanvas: null,
     frontCanvas: null,
     swapped: false,
@@ -29,40 +23,23 @@
     deferredInstallPrompt: null
   };
 
-  // DOM refs
   const el = {
     stepPill: document.getElementById("step-pill"),
     installBtn: document.getElementById("install-btn"),
-    modeToggleBtn: document.getElementById("mode-toggle-btn"),
     captureStage: document.getElementById("capture-stage"),
     composeStage: document.getElementById("compose-stage"),
-    cameraView: document.getElementById("camera-view"),
-    galleryView: document.getElementById("gallery-view"),
-    video: document.getElementById("camera-video"),
-    shutterFlash: document.getElementById("shutter-flash"),
-    countdownOverlay: document.getElementById("countdown-overlay"),
-    countdownNumber: document.getElementById("countdown-number"),
-    rearChip: document.getElementById("rear-chip"),
-    rearChipImg: document.getElementById("rear-chip-img"),
+    capturePrompt: document.getElementById("capture-prompt"),
+    rearPreviewImg: document.getElementById("rear-preview-img"),
+    rearStepBar: document.getElementById("rear-step-bar"),
     retakeRearChipBtn: document.getElementById("retake-rear-chip-btn"),
-    cameraLoading: document.getElementById("camera-loading"),
-    cameraError: document.getElementById("camera-error"),
-    cameraErrorTitle: document.getElementById("camera-error-title"),
-    cameraErrorDesc: document.getElementById("camera-error-desc"),
-    retryCameraBtn: document.getElementById("retry-camera-btn"),
-    fallbackGalleryBtn: document.getElementById("fallback-gallery-btn"),
-    timerToggleBtn: document.getElementById("timer-toggle-btn"),
-    timerStateText: document.getElementById("timer-state-text"),
-    shutterBtn: document.getElementById("shutter-btn"),
-    flipCameraBtn: document.getElementById("flip-camera-btn"),
-    facingLabel: document.getElementById("facing-label"),
-    rearFileInput: document.getElementById("rear-file-input"),
-    frontFileInput: document.getElementById("front-file-input"),
-    rearSlotPreview: document.getElementById("rear-slot-preview"),
-    frontSlotPreview: document.getElementById("front-slot-preview"),
-    rearSlotImg: document.getElementById("rear-slot-img"),
-    frontSlotImg: document.getElementById("front-slot-img"),
-    proceedComposeBtn: document.getElementById("proceed-compose-btn"),
+    captureError: document.getElementById("capture-error"),
+    captureErrorText: document.getElementById("capture-error-text"),
+    rearCameraInput: document.getElementById("rear-camera-input"),
+    frontCameraInput: document.getElementById("front-camera-input"),
+    rearGalleryInput: document.getElementById("rear-gallery-input"),
+    frontGalleryInput: document.getElementById("front-gallery-input"),
+    primaryCaptureLabel: document.getElementById("primary-capture-label"),
+    galleryCaptureLabel: document.getElementById("gallery-capture-label"),
     canvasSwapBtn: document.getElementById("canvas-swap-btn"),
     canvas: document.getElementById("card-canvas"),
     swapBtn: document.getElementById("swap-btn"),
@@ -86,98 +63,43 @@
     el.actionStatus.classList.toggle("is-error", isError);
   }
 
-  function clearCountdown() {
-    if (state.countdownId !== null) {
-      clearInterval(state.countdownId);
-      state.countdownId = null;
-    }
-    el.countdownOverlay.hidden = true;
+  function showCaptureError(message) {
+    el.captureErrorText.textContent = message;
+    el.captureError.hidden = false;
   }
 
-  function stopCamera() {
-    clearCountdown();
-    if (state.stream) {
-      state.stream.getTracks().forEach((track) => track.stop());
-      state.stream = null;
-    }
-    el.video.srcObject = null;
+  function clearCaptureError() {
+    el.captureError.hidden = true;
   }
 
-  function updateHeaderPill() {
+  function updateCaptureUI() {
     if (state.stage === "compose") {
       el.stepPill.textContent = "Edit & Kirim";
       return;
     }
-    if (state.inputMode === "gallery") {
-      el.stepPill.textContent = "Pilih Galeri";
-      return;
-    }
-    el.stepPill.textContent = state.step === "rear" ? "1/2 Belakang" : "2/2 Selfie";
-  }
 
-  async function startCamera(facingMode) {
-    clearCountdown();
-    stopCamera();
-    state.facingMode = facingMode;
-    el.facingLabel.textContent = facingMode === "environment" ? "Belakang" : "Depan";
-    el.video.classList.toggle("is-mirrored", facingMode === "user");
-
-    el.cameraError.hidden = true;
-    el.cameraLoading.hidden = false;
-    el.shutterBtn.disabled = true;
-
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      el.cameraLoading.hidden = true;
-      el.cameraErrorTitle.textContent = "Kamera tidak didukung di browser ini";
-      el.cameraErrorDesc.textContent = "Buka lewat Chrome/Safari terbaru dengan HTTPS, atau pakai tombol Pilih dari Galeri.";
-      el.cameraError.hidden = false;
-      return;
-    }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: facingMode },
-          width: { ideal: 1600 },
-          height: { ideal: 2000 }
-        },
-        audio: false
-      });
-
-      if (state.stage !== "capture" || state.inputMode !== "camera") {
-        stream.getTracks().forEach((t) => t.stop());
-        return;
-      }
-
-      state.stream = stream;
-      el.video.srcObject = stream;
-      await el.video.play();
-
-      el.cameraLoading.hidden = true;
-      el.shutterBtn.disabled = false;
-    } catch (err) {
-      el.cameraLoading.hidden = true;
-      if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
-        el.cameraErrorTitle.textContent = "Izin kamera ditolak";
-        el.cameraErrorDesc.textContent = "Izinkan akses kamera di pengaturan browser, lalu ketuk Coba Lagi atau gunakan Galeri.";
-      } else {
-        el.cameraErrorTitle.textContent = "Kamera tidak bisa dibuka";
-        el.cameraErrorDesc.textContent = "Periksa apakah kamera sedang dipakai aplikasi lain, atau pilih foto dari Galeri.";
-      }
-      el.cameraError.hidden = false;
+    if (state.step === "rear") {
+      el.stepPill.textContent = "1/2 Belakang";
+      el.capturePrompt.hidden = false;
+      el.rearPreviewImg.hidden = true;
+      el.rearStepBar.hidden = true;
+      el.primaryCaptureLabel.setAttribute("for", "rear-camera-input");
+      el.primaryCaptureLabel.textContent = "Buka Kamera Belakang";
+      el.galleryCaptureLabel.setAttribute("for", "rear-gallery-input");
+      el.galleryCaptureLabel.textContent = "Atau Pilih dari Galeri";
+    } else {
+      el.stepPill.textContent = "2/2 Selfie";
+      el.capturePrompt.hidden = true;
+      el.rearPreviewImg.hidden = false;
+      el.rearStepBar.hidden = false;
+      el.primaryCaptureLabel.setAttribute("for", "front-camera-input");
+      el.primaryCaptureLabel.textContent = "Buka Kamera Selfie";
+      el.galleryCaptureLabel.setAttribute("for", "front-gallery-input");
+      el.galleryCaptureLabel.textContent = "Pilih Selfie dari Galeri";
     }
   }
 
-  function triggerShutterFlash() {
-    el.shutterFlash.classList.add("is-flashing");
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        el.shutterFlash.classList.remove("is-flashing");
-      }, 60);
-    });
-  }
-
-  function cropToPortraitCanvas(source, sourceWidth, sourceHeight, mirrorHorizontal) {
+  function cropToPortraitCanvas(source, sourceWidth, sourceHeight) {
     const targetW = 1200;
     const targetH = 1600;
     const targetRatio = targetW / targetH;
@@ -200,122 +122,8 @@
     out.width = targetW;
     out.height = targetH;
     const ctx = out.getContext("2d");
-
-    if (mirrorHorizontal) {
-      ctx.translate(targetW, 0);
-      ctx.scale(-1, 1);
-    }
     ctx.drawImage(source, sx, sy, sw, sh, 0, 0, targetW, targetH);
     return out;
-  }
-
-  function updateGallerySlotUI() {
-    if (state.rearCanvas) {
-      el.rearSlotImg.src = state.rearCanvas.toDataURL("image/jpeg", 0.7);
-      el.rearSlotImg.hidden = false;
-      el.rearSlotPreview.classList.add("has-image");
-      el.rearSlotPreview.querySelector(".slot-empty-label").hidden = true;
-    } else {
-      el.rearSlotImg.hidden = true;
-      el.rearSlotPreview.classList.remove("has-image");
-      el.rearSlotPreview.querySelector(".slot-empty-label").hidden = false;
-    }
-
-    if (state.frontCanvas) {
-      el.frontSlotImg.src = state.frontCanvas.toDataURL("image/jpeg", 0.7);
-      el.frontSlotImg.hidden = false;
-      el.frontSlotPreview.classList.add("has-image");
-      el.frontSlotPreview.querySelector(".slot-empty-label").hidden = true;
-    } else {
-      el.frontSlotImg.hidden = true;
-      el.frontSlotPreview.classList.remove("has-image");
-      el.frontSlotPreview.querySelector(".slot-empty-label").hidden = false;
-    }
-
-    el.proceedComposeBtn.disabled = !(state.rearCanvas && state.frontCanvas);
-  }
-
-  function enterComposeStage() {
-    stopCamera();
-    state.stage = "compose";
-    state.retakeOnly = false;
-    if (!state.capturedAt) {
-      state.capturedAt = new Date();
-    }
-    el.captureStage.hidden = true;
-    el.composeStage.hidden = false;
-    updateHeaderPill();
-    updateGallerySlotUI();
-    renderCard();
-    setStatus("");
-  }
-
-  function runSelfieCountdown() {
-    clearCountdown();
-    let remaining = 2;
-    el.countdownNumber.textContent = String(remaining);
-    el.countdownOverlay.hidden = false;
-
-    state.countdownId = setInterval(() => {
-      remaining -= 1;
-      if (remaining > 0) {
-        el.countdownNumber.textContent = String(remaining);
-      } else {
-        clearCountdown();
-        captureCurrentVideo();
-      }
-    }, 1000);
-  }
-
-  async function captureCurrentVideo() {
-    if (!el.video.videoWidth || !el.video.videoHeight) return;
-
-    triggerShutterFlash();
-    const isMirrored = state.facingMode === "user";
-    const snapped = cropToPortraitCanvas(
-      el.video,
-      el.video.videoWidth,
-      el.video.videoHeight,
-      isMirrored
-    );
-
-    if (state.step === "rear") {
-      state.rearCanvas = snapped;
-      state.capturedAt = new Date();
-      if (state.retakeOnly && state.frontCanvas) {
-        enterComposeStage();
-        return;
-      }
-      el.rearChipImg.src = snapped.toDataURL("image/jpeg", 0.75);
-      el.rearChip.hidden = false;
-      state.step = "front";
-      updateHeaderPill();
-      await startCamera("user");
-      if (state.autoSelfieTimer && state.stream && state.stage === "capture") {
-        runSelfieCountdown();
-      }
-    } else {
-      state.frontCanvas = snapped;
-      if (!state.capturedAt) state.capturedAt = new Date();
-      enterComposeStage();
-    }
-  }
-
-  function switchInputMode(mode) {
-    state.inputMode = mode;
-    const isGallery = mode === "gallery";
-    el.cameraView.hidden = isGallery;
-    el.galleryView.hidden = !isGallery;
-    el.modeToggleBtn.setAttribute("aria-pressed", String(isGallery));
-    el.modeToggleBtn.textContent = isGallery ? "Kamera" : "Galeri";
-    updateHeaderPill();
-
-    if (isGallery) {
-      stopCamera();
-      updateGallerySlotUI();
-    } else {
-      startCamera(state.step === "rear" ? "environment" : "user");
-    }
   }
 
   function loadImageFile(file) {
@@ -334,20 +142,59 @@
     });
   }
 
-  async function handleSlotFileChange(slot, file) {
+  function enterComposeStage() {
+    state.stage = "compose";
+    if (!state.capturedAt) {
+      state.capturedAt = new Date();
+    }
+    el.captureStage.hidden = true;
+    el.composeStage.hidden = false;
+    updateCaptureUI();
+    renderCard();
+    setStatus("");
+  }
+
+  async function handlePhotoSelected(slot, inputEl) {
+    const file = inputEl.files && inputEl.files[0];
+    inputEl.value = "";
     if (!file) return;
+
+    clearCaptureError();
     try {
       const img = await loadImageFile(file);
-      const cropped = cropToPortraitCanvas(img, img.naturalWidth, img.naturalHeight, false);
+      const cropped = cropToPortraitCanvas(img, img.naturalWidth, img.naturalHeight);
+
       if (slot === "rear") {
         state.rearCanvas = cropped;
+        if (!state.capturedAt) state.capturedAt = new Date();
+        el.rearPreviewImg.src = cropped.toDataURL("image/jpeg", 0.78);
+
+        if (state.stage === "compose") {
+          renderCard();
+          setStatus("Foto belakang diperbarui.");
+          return;
+        }
+
+        state.step = "front";
+        updateCaptureUI();
       } else {
         state.frontCanvas = cropped;
+        if (!state.capturedAt) state.capturedAt = new Date();
+
+        if (state.stage === "compose") {
+          renderCard();
+          setStatus("Foto selfie diperbarui.");
+          return;
+        }
+
+        enterComposeStage();
       }
-      state.capturedAt = new Date();
-      updateGallerySlotUI();
     } catch {
-      setStatus("File gambar tidak bisa dibuka. Coba pilih foto lain.", true);
+      if (state.stage === "compose") {
+        setStatus("File gambar tidak bisa dibuka. Coba ambil ulang.", true);
+      } else {
+        showCaptureError("File gambar tidak bisa dibuka. Coba ambil ulang atau pilih foto lain.");
+      }
     }
   }
 
@@ -381,7 +228,6 @@
           current = candidate;
         } else {
           if (current) lines.push(current);
-          // Break single extra-long word if needed
           if (ctx.measureText(word).width > maxWidth) {
             let chunk = "";
             for (const ch of word) {
@@ -422,8 +268,8 @@
     const pad = 24;
     const photoX = pad;
     const photoY = pad;
-    const photoW = W - pad * 2; // 1152
-    const photoH = Math.round((photoW * 4) / 3); // 1536
+    const photoW = W - pad * 2;
+    const photoH = Math.round((photoW * 4) / 3);
     const photoRadius = 28;
 
     ctx.font = '500 38px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
@@ -442,17 +288,14 @@
     el.canvas.width = W;
     el.canvas.height = totalH;
 
-    // Base background #0E0E10
     ctx.fillStyle = "#0E0E10";
     ctx.fillRect(0, 0, W, totalH);
 
-    // Main photo
     ctx.save();
     drawRoundedRectPath(ctx, photoX, photoY, photoW, photoH, photoRadius);
     ctx.clip();
     ctx.drawImage(mainImg, photoX, photoY, photoW, photoH);
 
-    // Overlay gradient scrim if caption is on photo
     if (state.captionPosition === "overlay" && (hasCaption || state.showTimestamp)) {
       const scrimH = 240 + captionLines.length * 52;
       const grad = ctx.createLinearGradient(0, photoY + photoH - scrimH, 0, photoY + photoH);
@@ -464,9 +307,8 @@
     }
     ctx.restore();
 
-    // PiP inset
     const pipW = 340;
-    const pipH = Math.round((pipW * 4) / 3); // 453
+    const pipH = Math.round((pipW * 4) / 3);
     const pipMargin = 28;
     const pipX = state.pipCorner.includes("l")
       ? photoX + pipMargin
@@ -490,7 +332,6 @@
     ctx.drawImage(pipImg, pipX, pipY, pipW, pipH);
     ctx.restore();
 
-    // Text rendering
     const textX = 48;
     if (state.captionPosition === "footer") {
       let cursorY = photoY + photoH + 62;
@@ -515,7 +356,6 @@
         ctx.textAlign = "left";
       }
     } else {
-      // Overlay text inside bottom of photo
       let bottomY = photoY + photoH - 42;
       if (state.showTimestamp) {
         ctx.font = '500 26px "IBM Plex Mono", monospace';
@@ -603,32 +443,9 @@
     }
   }
 
-  function startRetake(slot, singleOnly) {
-    state.stage = "capture";
-    state.step = slot;
-    state.retakeOnly = singleOnly;
-    el.composeStage.hidden = true;
-    el.captureStage.hidden = false;
-
-    if (slot === "rear") {
-      el.rearChip.hidden = true;
-      if (!singleOnly) {
-        state.frontCanvas = null;
-      }
-    } else if (state.rearCanvas) {
-      el.rearChipImg.src = state.rearCanvas.toDataURL("image/jpeg", 0.75);
-      el.rearChip.hidden = false;
-    }
-
-    if (state.inputMode === "gallery") {
-      switchInputMode("gallery");
-    } else {
-      updateHeaderPill();
-      startCamera(slot === "rear" ? "environment" : "user");
-    }
-  }
-
   function resetAll() {
+    state.stage = "capture";
+    state.step = "rear";
     state.rearCanvas = null;
     state.frontCanvas = null;
     state.swapped = false;
@@ -636,60 +453,26 @@
     state.capturedAt = null;
     el.captionInput.value = "";
     el.charCount.textContent = "0/140";
-    el.rearFileInput.value = "";
-    el.frontFileInput.value = "";
+    el.rearPreviewImg.src = "";
+    el.composeStage.hidden = true;
+    el.captureStage.hidden = false;
+    clearCaptureError();
     setStatus("");
-    startRetake("rear", false);
+    updateCaptureUI();
   }
 
   function bindEvents() {
-    el.modeToggleBtn.addEventListener("click", () => {
-      if (state.stage === "compose") {
-        startRetake("rear", false);
-      }
-      switchInputMode(state.inputMode === "camera" ? "gallery" : "camera");
-    });
-
-    el.timerToggleBtn.addEventListener("click", () => {
-      state.autoSelfieTimer = !state.autoSelfieTimer;
-      el.timerToggleBtn.setAttribute("aria-pressed", String(state.autoSelfieTimer));
-      el.timerStateText.textContent = state.autoSelfieTimer ? "Aktif" : "Mati";
-    });
-
-    el.shutterBtn.addEventListener("click", () => {
-      if (state.countdownId !== null) return;
-      captureCurrentVideo();
-    });
-
-    el.flipCameraBtn.addEventListener("click", () => {
-      const nextFacing = state.facingMode === "environment" ? "user" : "environment";
-      startCamera(nextFacing);
-    });
+    el.rearCameraInput.addEventListener("change", () => handlePhotoSelected("rear", el.rearCameraInput));
+    el.rearGalleryInput.addEventListener("change", () => handlePhotoSelected("rear", el.rearGalleryInput));
+    el.frontCameraInput.addEventListener("change", () => handlePhotoSelected("front", el.frontCameraInput));
+    el.frontGalleryInput.addEventListener("change", () => handlePhotoSelected("front", el.frontGalleryInput));
 
     el.retakeRearChipBtn.addEventListener("click", () => {
-      startRetake("rear", false);
-    });
-
-    el.retryCameraBtn.addEventListener("click", () => {
-      startCamera(state.facingMode);
-    });
-
-    el.fallbackGalleryBtn.addEventListener("click", () => {
-      switchInputMode("gallery");
-    });
-
-    el.rearFileInput.addEventListener("change", (e) => {
-      handleSlotFileChange("rear", e.target.files[0]);
-    });
-
-    el.frontFileInput.addEventListener("change", (e) => {
-      handleSlotFileChange("front", e.target.files[0]);
-    });
-
-    el.proceedComposeBtn.addEventListener("click", () => {
-      if (state.rearCanvas && state.frontCanvas) {
-        enterComposeStage();
-      }
+      state.step = "rear";
+      state.rearCanvas = null;
+      el.rearPreviewImg.src = "";
+      clearCaptureError();
+      updateCaptureUI();
     });
 
     const toggleSwap = () => {
@@ -707,8 +490,15 @@
       renderCard();
     });
 
-    el.retakeRearBtn.addEventListener("click", () => startRetake("rear", true));
-    el.retakeFrontBtn.addEventListener("click", () => startRetake("front", true));
+    el.retakeRearBtn.addEventListener("click", () => {
+      el.rearCameraInput.value = "";
+      el.rearCameraInput.click();
+    });
+
+    el.retakeFrontBtn.addEventListener("click", () => {
+      el.frontCameraInput.value = "";
+      el.frontCameraInput.click();
+    });
 
     el.captionInput.addEventListener("input", () => {
       state.caption = el.captionInput.value;
@@ -785,8 +575,7 @@
     bindEvents();
     checkShareSupport();
     registerServiceWorker();
-    updateHeaderPill();
-    startCamera("environment");
+    updateCaptureUI();
   }
 
   init();
