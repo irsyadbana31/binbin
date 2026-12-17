@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#0E0E10"/>
+  <rect x="36" y="36" width="440" height="440" rx="84" fill="#18181B" stroke="#242429" stroke-width="4"/>
+  <!-- Viewfinder corner brackets in amber #F5A623 -->
+  <path d="M96 160 L96 108 Q96 96 108 96 L160 96" fill="none" stroke="#F5A623" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M352 96 L404 96 Q416 96 416 108 L416 160" fill="none" stroke="#F5A623" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M96 352 L96 404 Q96 416 108 416 L160 416" fill="none" stroke="#F5A623" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M352 416 L404 416 Q416 416 416 404 L416 352" fill="none" stroke="#F5A623" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Minimalist bb monogram -->
+  <g fill="#F4F3EF">
+    <!-- first b -->
+    <rect x="156" y="168" width="28" height="176" rx="14"/>
+    <circle cx="210" cy="292" r="52" fill="none" stroke="#F4F3EF" stroke-width="26"/>
+    <!-- second b -->
+    <rect x="282" y="168" width="28" height="176" rx="14"/>
+    <circle cx="336" cy="292" r="52" fill="none" stroke="#F4F3EF" stroke-width="26"/>
+  </g>
+  <!-- Subtle live viewfinder dot -->
+  <circle cx="384" cy="128" r="10" fill="#F5A623"/>
+</svg>

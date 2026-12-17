@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0E0E10">
+  <meta name="description" content="binbin: kamera dua sisi bergaya BeReal dengan caption langsung di foto untuk dikirim ke WhatsApp atau LINE.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="binbin">
+  <title>binbin | Kamera Dua Sisi</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  </noscript>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>binbin</h1>
+      </div>
+      <div class="header-actions">
+        <span id="step-pill" class="step-pill" aria-live="polite">1/2 Belakang</span>
+        <button type="button" id="install-btn" class="btn-utility" hidden>Install App</button>
+        <button type="button" id="mode-toggle-btn" class="btn-utility" aria-pressed="false">Galeri</button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- STAGE 1: CAPTURE -->
+      <section id="capture-stage" aria-label="Ambil foto dua sisi">
+        <!-- Live Camera Viewfinder -->
+        <div id="camera-view" class="viewfinder-wrap">
+          <div class="viewfinder-frame">
+            <video id="camera-video" autoplay playsinline muted width="900" height="1200"></video>
+
+            <!-- Viewfinder corner reticles -->
+            <span class="reticle reticle-tl" aria-hidden="true"></span>
+            <span class="reticle reticle-tr" aria-hidden="true"></span>
+            <span class="reticle reticle-bl" aria-hidden="true"></span>
+            <span class="reticle reticle-br" aria-hidden="true"></span>
+
+            <!-- Shutter flash -->
+            <div id="shutter-flash" class="shutter-flash" aria-hidden="true"></div>
+
+            <!-- Countdown overlay for 2s auto-selfie -->
+            <div id="countdown-overlay" class="countdown-overlay" hidden aria-live="assertive">
+              <span id="countdown-number" class="countdown-number">2</span>
+              <span class="countdown-label">Siap selfie...</span>
+            </div>
+
+            <!-- Rear photo PiP chip on step 2 -->
+            <div id="rear-chip" class="rear-chip" hidden>
+              <img id="rear-chip-img" src="" alt="Preview foto kamera belakang" width="120" height="160">
+              <button type="button" id="retake-rear-chip-btn" class="chip-retake-btn" aria-label="Ulangi foto belakang">Ulangi</button>
+            </div>
+
+            <!-- Loading state -->
+            <div id="camera-loading" class="state-overlay" role="status">
+              <div class="spinner" aria-hidden="true"></div>
+              <p>Menyalakan kamera...</p>
+            </div>
+
+            <!-- Error state -->
+            <div id="camera-error" class="state-overlay" hidden role="alert">
+              <p id="camera-error-title" class="state-title">Kamera tidak bisa dibuka</p>
+              <p id="camera-error-desc" class="state-desc">Pastikan izin kamera aktif di browser, atau pilih foto langsung dari galeri.</p>
+              <div class="state-actions">
+                <button type="button" id="retry-camera-btn" class="btn-primary">Coba Lagi</button>
+                <button type="button" id="fallback-gallery-btn" class="btn-secondary">Pilih dari Galeri</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Camera controls -->
+          <div class="camera-controls">
+            <button type="button" id="timer-toggle-btn" class="btn-control" aria-pressed="true">
+              <span class="control-label">Timer 2d</span>
+              <span id="timer-state-text" class="control-sub">Aktif</span>
+            </button>
+
+            <button type="button" id="shutter-btn" class="shutter-btn" aria-label="Ambil foto">
+              <span class="shutter-inner" aria-hidden="true"></span>
+            </button>
+
+            <button type="button" id="flip-camera-btn" class="btn-control" aria-label="Balik kamera depan atau belakang">
+              <span class="control-label">Balik</span>
+              <span id="facing-label" class="control-sub">Belakang</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Gallery / Manual Picker Mode -->
+        <div id="gallery-view" class="gallery-picker" hidden>
+          <p class="picker-intro">Pilih atau ambil dua foto terpisah untuk digabung jadi satu kartu binbin.</p>
+          <div class="picker-grid">
+            <div class="picker-slot">
+              <div class="slot-preview" id="rear-slot-preview">
+                <span class="slot-empty-label">Belum ada foto belakang</span>
+                <img id="rear-slot-img" src="" alt="Foto kamera belakang" width="300" height="400" hidden>
+              </div>
+              <label for="rear-file-input" class="btn-secondary slot-btn">1. Foto Belakang</label>
+              <input id="rear-file-input" type="file" accept="image/*" capture="environment" class="sr-only">
+            </div>
+
+            <div class="picker-slot">
+              <div class="slot-preview" id="front-slot-preview">
+                <span class="slot-empty-label">Belum ada foto selfie</span>
+                <img id="front-slot-img" src="" alt="Foto selfie" width="300" height="400" hidden>
+              </div>
+              <label for="front-file-input" class="btn-secondary slot-btn">2. Foto Selfie</label>
+              <input id="front-file-input" type="file" accept="image/*" capture="user" class="sr-only">
+            </div>
+          </div>
+
+          <button type="button" id="proceed-compose-btn" class="btn-primary btn-full" disabled>Lanjut ke Caption</button>
+        </div>
+      </section>
+
+      <!-- STAGE 2: COMPOSE & EXPORT -->
+      <section id="compose-stage" aria-label="Edit caption dan simpan kartu foto" hidden>
+        <div class="canvas-stage">
+          <button type="button" id="canvas-swap-btn" class="canvas-preview-btn" aria-label="Ketuk untuk tukar foto besar dan foto kecil">
+            <canvas id="card-canvas" width="1200" height="1760"></canvas>
+          </button>
+          <p class="canvas-hint">Ketuk foto untuk menukar kamera belakang &amp; selfie</p>
+        </div>
+
+        <div class="photo-toolbar" role="group" aria-label="Atur tata letak foto">
+          <button type="button" id="swap-btn" class="btn-tool">Tukar Foto</button>
+          <button type="button" id="corner-btn" class="btn-tool">Posisi Kotak</button>
+          <button type="button" id="retake-rear-btn" class="btn-tool">Ulangi Belakang</button>
+          <button type="button" id="retake-front-btn" class="btn-tool">Ulangi Selfie</button>
+        </div>
+
+        <div class="caption-panel">
+          <div class="caption-header">
+            <label for="caption-input" class="caption-label">Caption di foto</label>
+            <span id="char-count" class="char-count">0/140</span>
+          </div>
+          <textarea
+            id="caption-input"
+            maxlength="140"
+            rows="2"
+            placeholder="Tulis pesan singkat buat dia..."
+          ></textarea>
+
+          <div class="caption-options">
+            <div class="segmented" role="group" aria-label="Posisi caption">
+              <button type="button" id="pos-footer-btn" class="seg-btn is-active" aria-pressed="true">Di Bawah</button>
+              <button type="button" id="pos-overlay-btn" class="seg-btn" aria-pressed="false">Di Atas Foto</button>
+            </div>
+            <button type="button" id="timestamp-toggle-btn" class="btn-utility is-active" aria-pressed="true">Jam: Nyala</button>
+          </div>
+        </div>
+
+        <div class="export-actions">
+          <button type="button" id="save-btn" class="btn-primary btn-full">Simpan ke Galeri</button>
+          <div class="export-secondary-row">
+            <button type="button" id="copy-btn" class="btn-secondary">Salin Gambar</button>
+            <button type="button" id="share-btn" class="btn-secondary" hidden>Bagikan</button>
+            <button type="button" id="reset-btn" class="btn-ghost">Foto Baru</button>
+          </div>
+        </div>
+
+        <p id="action-status" class="action-status" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>Semua foto diproses langsung di HP kamu, tidak diunggah ke server mana pun.</p>
+    </footer>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
